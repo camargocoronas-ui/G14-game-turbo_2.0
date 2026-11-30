@@ -17,7 +17,8 @@ jobs:
           gradle-version: 8.7
       - name: Extrair projeto
         run: |
-          f=$(ls ./*.7z ./*.zip 2>/dev/null | head -n1)
+          f=$(ls -1 ./*.zip 2>/dev/null | sort -V | tail -n1)
+          if [ -z "$f" ]; then f=$(ls -1 ./*.7z | sort -V | tail -n1); fi
           echo "Arquivo: $f"
           7z x -y "$f"
       - name: Compilar
