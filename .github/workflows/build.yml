@@ -15,9 +15,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: unzip -q ./*.zip
-      - run: cd MotoPerformanceEngine && gradle assembleDebug --no-daemon
+      - name: Extrair projeto
+        run: |
+          f=$(ls ./*.7z ./*.zip 2>/dev/null | head -n1)
+          echo "Arquivo: $f"
+          7z x -y "$f"
+      - name: Compilar
+        run: |
+          d=$(dirname "$(find . -name settings.gradle.kts -not -path './.git/*' | head -n1)")
+          echo "Projeto em: $d"
+          cd "$d"
+          gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: MotoPerformanceEngine-APK
-          path: MotoPerformanceEngine/app/build/outputs/apk/debug/*.apk
+          path: "**/app/build/outputs/apk/debug/*.apk"
