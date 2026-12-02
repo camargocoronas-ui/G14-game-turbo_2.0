@@ -1,4 +1,4 @@
-name: Build APK
+name: Criar APK
 
 on:
   push:
@@ -15,15 +15,18 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Aceitar licencas do Android
+      - name: Aceitar licenças do Android
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
 
-      - name: Abrir o projeto
-        run: unzip -q MPE-v14.zip
+      - name: Abrir o projeto (usa o MPE-v*.zip de maior versão)
+        run: |
+          ZIP=$(ls MPE-v*.zip | sort -V | tail -1)
+          echo "Compilando $ZIP"
+          unzip -q "$ZIP"
 
       - name: Compilar
         working-directory: MotoPerformanceEngine
