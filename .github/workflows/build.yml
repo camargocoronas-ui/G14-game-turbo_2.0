@@ -1,39 +1,32 @@
-name: Criar APK
-
+name: Compilar APK
 on:
   push:
   workflow_dispatch:
 
 jobs:
-  build:
+  construir:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
-      - name: Aceitar licenças do Android
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.7
-
-      - name: Abrir o projeto (usa o MPE-v*.zip de maior versão)
+          gradle-version: '8.7'
+      - name: Abrir o projeto
         run: |
-          ZIP=$(ls MPE-v*.zip | sort -V | tail -1)
-          echo "Compilando $ZIP"
-          unzip -q "$ZIP"
-
+          ZIP=$(ls MotoGameTurbo*.zip 2>/dev/null | sort -V | tail -1)
+          if [ -n "$ZIP" ]; then unzip -oq "$ZIP" -d src; else mkdir -p src; fi
+          DIR=$(find . -name 'settings.gradle.kts' -printf '%h\n' | head -1)
+          if [ -z "$DIR" ]; then echo "Projeto não encontrado. Arquivos no repositório:"; ls -R; exit 1; fi
+          echo "PROJETO=$DIR" >> "$GITHUB_ENV"
       - name: Compilar
-        working-directory: MotoPerformanceEngine
-        run: gradle assembleDebug --no-daemon
-
+        run: gradle -p "$PROJETO" assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: MotoPerformanceEngine-APK
-          path: MotoPerformanceEngine/app/build/outputs/apk/debug/*.apk
+          name: MotoGameTurbo-apk
+          path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
           
