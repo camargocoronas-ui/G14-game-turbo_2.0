@@ -1,10 +1,9 @@
-name: Compilar APK
+name: Build APK
 on:
-  push:
   workflow_dispatch:
-
+  push:
 jobs:
-  construir:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,21 +11,29 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Preparar projeto
+        run: |
+          mkdir -p _proj
+          ZIP=$(find . -maxdepth 3 -iname '*.zip' -not -path './.git/*' | sort -V | tail -n1)
+          if [ -z "$ZIP" ]; then echo "Nenhum zip no repositório"; exit 1; fi
+          echo "Usando $ZIP"
+          unzip -q -o "$ZIP" -d _proj
+          S=$(find _proj \( -name settings.gradle -o -name settings.gradle.kts \) | head -n1)
+          if [ -z "$S" ]; then
+            echo "O zip não tem settings.gradle. Conteúdo:"
+            unzip -l "$ZIP" | head -n 60
+            exit 1
+          fi
+          echo "PROJ=$(dirname "$S")" >> $GITHUB_ENV
+      - run: yes | sdkmanager --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
-      - name: Abrir o projeto
-        run: |
-          ZIP=$(ls MotoGameTurbo*.zip 2>/dev/null | sort -V | tail -1)
-          if [ -n "$ZIP" ]; then unzip -oq "$ZIP" -d src; else mkdir -p src; fi
-          DIR=$(find . -name 'settings.gradle.kts' -printf '%h\n' | head -1)
-          if [ -z "$DIR" ]; then echo "Projeto não encontrado. Arquivos no repositório:"; ls -R; exit 1; fi
-          echo "PROJETO=$DIR" >> "$GITHUB_ENV"
+          gradle-version: 8.7
       - name: Compilar
-        run: gradle -p "$PROJETO" assembleDebug --stacktrace
+        run: |
+          cd "$PROJ"
+          gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: MotoGameTurbo-apk
-          path: '**/build/outputs/apk/debug/*.apk'
-          if-no-files-found: error
-          
+          name: apk
+          path: ${{ env.PROJ }}/**/build/outputs/apk/debug/*.apk
