@@ -18,6 +18,15 @@ jobs:
           if [ -z "$ZIP" ]; then echo "Nenhum zip no repositório"; exit 1; fi
           echo "Usando $ZIP"
           unzip -q -o "$ZIP" -d _proj
+          for i in 1 2 3 4 5; do
+            S=$(find _proj \( -name settings.gradle -o -name settings.gradle.kts \) | head -n1)
+            if [ -n "$S" ]; then break; fi
+            NESTED=$(find _proj -iname '*.zip' | sort -V | tail -n1)
+            if [ -z "$NESTED" ]; then break; fi
+            echo "Zip aninhado encontrado: $NESTED -> extraindo..."
+            unzip -q -o "$NESTED" -d _proj
+            rm -f "$NESTED"
+          done
           S=$(find _proj \( -name settings.gradle -o -name settings.gradle.kts \) | head -n1)
           if [ -z "$S" ]; then
             echo "O zip não tem settings.gradle. Conteúdo:"
@@ -37,3 +46,4 @@ jobs:
         with:
           name: apk
           path: ${{ env.PROJ }}/**/build/outputs/apk/debug/*.apk
+          
