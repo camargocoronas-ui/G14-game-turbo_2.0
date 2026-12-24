@@ -41,7 +41,20 @@ jobs:
       - name: Compilar
         run: |
           cd "$PROJ"
-          gradle assembleDebug --no-daemon
+          set -o pipefail
+          if ! gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"; then
+            echo "===== ERROS ====="
+            grep -E "^e: |error:|What went wrong" -A3 "$GITHUB_WORKSPACE/build.log" | head -80 | tee "$GITHUB_WORKSPACE/erros.txt"
+            grep -E "^e: |error:" "$GITHUB_WORKSPACE/erros.txt" | head -10 | while read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: erros
+          path: |
+            erros.txt
+            build.log
       - uses: actions/upload-artifact@v4
         with:
           name: apk
